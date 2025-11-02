@@ -38,6 +38,9 @@ public class QuestionService {
     }
 
     public ResponseEntity<String> addQuestion(Question question) {
+        if (question == null) {
+            return new ResponseEntity<>("Question cannot be null", HttpStatus.BAD_REQUEST);
+        }
         questionDao.save(question);
         return new ResponseEntity<>("success",HttpStatus.CREATED);
     }
@@ -52,7 +55,9 @@ public class QuestionService {
         List<Question> questions = new ArrayList<>();
 
         for(Integer id : questionIds){
-            questions.add(questionDao.findById(id).get());
+            if (id != null) {
+                questionDao.findById(id).ifPresent(questions::add);
+            }
         }
 
         for(Question question : questions){
@@ -70,15 +75,18 @@ public class QuestionService {
     }
 
     public ResponseEntity<Integer> getScore(List<Response> responses) {
-
-
-        int right = 0;
+        java.util.concurrent.atomic.AtomicInteger right = new java.util.concurrent.atomic.AtomicInteger(0);
 
         for(Response response : responses){
-            Question question = questionDao.findById(response.getId()).get();
-            if(response.getResponse().equals(question.getRightAnswer()))
-                right++;
+            Integer id = response.getId();
+            if (id != null) {
+                questionDao.findById(id).ifPresent(question -> {
+                    if(response.getResponse().equals(question.getRightAnswer())) {
+                        right.incrementAndGet();
+                    }
+                });
+            }
         }
-        return new ResponseEntity<>(right, HttpStatus.OK);
+        return new ResponseEntity<>(right.get(), HttpStatus.OK);
     }
 }
